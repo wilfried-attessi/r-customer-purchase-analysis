@@ -21,8 +21,8 @@ Promotions and online engagement are stronger spending drivers than demographics
 R (lm, car, lmtest).
 
 ## Files
-- `Wilfried_Attessi_Assn2.R` — full analysis script
-- `Report_marketing.pdf` — report with figures & interpretation
+- [`customer_purchase_analysis.R`](customer_purchase_analysis.R) — full analysis script
+- [Marketing report (PDF)](Repport%20marketing.pdf) — report with figures & interpretation
 
 ## Author
 Wilfried Attessi — Master of Data Analytics
