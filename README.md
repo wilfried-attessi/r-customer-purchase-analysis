@@ -1,28 +1,31 @@
-# r-customer-purchase-analysis
-# Customer Purchase Behaviour Analysis (R)
+# Customer spending · Predictive validation in R
 
-Multiple linear regression to model customer spending (`PurchaseAmount`) from
-demographic and behavioural predictors.
+I compared four regression models with a mean-only benchmark. A multiple regression using income, pages viewed, website visits and promotion usage gave the lowest error on this split.
 
-## Data
-5,000 customers · 15 variables (income, website visits, pages viewed, promo usage, etc.).
+## Held-out results
 
-## Approach
-- Exploratory analysis (distributions, correlation, scatterplots, boxplots, IQR outliers)
-- **3 candidate models**: simple regression, multiple regression, interaction & log models
-- Diagnostics: normality (Shapiro-Wilk), homoscedasticity (Breusch-Pagan), multicollinearity (VIF), influential points (Cook's distance)
-- Predictive accuracy (RMSE, MAE)
+I used the same **4,000 training customers and 1,000 test customers** for every model, with seed 620. All errors are in the original units of purchase amount.
 
-## Result
-**Model 2** (multiple regression) selected — **R² = 0.78**, RMSE 10.13.
-Promotions and online engagement are stronger spending drivers than demographics.
+| Model | RMSE | MAE |
+|---|---:|---:|
+| Training mean | 22.011 | 17.757 |
+| Income only | 18.163 | 14.792 |
+| **Multiple regression** | **10.194** | **8.295** |
+| Interaction between page views and visits | 10.206 | 8.305 |
+| Log response with retransformation correction | 10.606 | 8.510 |
 
-## Tools
-R (lm, car, lmtest).
+The interaction changed RMSE by just 0.012. I would keep the simpler specification and check stability across independent samples before deploying it. Associations between promotions and spending do not establish a causal effect.
 
-## Files
-- [`customer_purchase_analysis.R`](customer_purchase_analysis.R) — full analysis script
-- [Marketing report (PDF)](Repport%20marketing.pdf) — report with figures & interpretation
+**Why the numbers differ from the original write-up.** The earlier RMSE of 10.13 describes the fit on the full sample. [evaluate.R](evaluate.R) holds customers out, estimates the log-model smearing factor on the training sample only and puts all predictions back in purchase units. The full-sample diagnostics in [customer_purchase_analysis.R](customer_purchase_analysis.R) serve a separate purpose.
 
-## Author
-Wilfried Attessi — Master of Data Analytics
+## Run it
+
+```sh
+Rscript test_evaluate.R
+```
+
+The test builds invented records in base R and verifies reproducibility, sample size, input constraints and the prediction scale.
+
+For a compatible workbook, install `readxl` and run `Rscript evaluate.R path/to/workbook.xlsx`. Use the sheet `marketing_analytics_dataset_500` with `Income`, `PagesViewed`, `WebsiteVisits`, `PromoUsed` and a positive `PurchaseAmount`. If present, customer IDs must be unique.
+
+The broader diagnostic script also requires `dplyr`, `lmtest` and `car`. Set `MARKETING_FILE` to your local workbook. No input data are included.

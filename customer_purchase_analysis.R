@@ -11,7 +11,7 @@ library(car)     # vif
 # ------------------------------------------------------------
 # 1. Load and inspect
 # ------------------------------------------------------------
-df <- read_excel("data/marketing_analytics.xlsx",
+df <- read_excel(Sys.getenv("MARKETING_FILE", "data/marketing_analytics.xlsx"),
                  sheet = "marketing_analytics_dataset_500")
 
 str(df)
@@ -103,7 +103,8 @@ AIC(m2, m3)
 # Model 3b: log-transformed dependent variable
 m3b <- lm(log(PurchaseAmount) ~ Income + PagesViewed + WebsiteVisits + PromoUsed, data = df)
 summary(m3b)
-AIC(m2, m3b)
+# AIC values for different response scales are not directly comparable.
+# evaluate.R provides a held-out comparison on the original scale.
 
 # ------------------------------------------------------------
 # 7. Diagnostics
@@ -142,14 +143,15 @@ run_diagnostics(m2, "Model 2")
 run_diagnostics(m3b, "Model 3b (log)")
 
 # ------------------------------------------------------------
-# 8. Predictive accuracy
+# 8. Descriptive fit on the original scale. Use evaluate.R for held-out scores.
 # ------------------------------------------------------------
-model_metrics <- function(model, y_true) {
-  y_hat <- predict(model)
-  mse <- mean((y_true - y_hat)^2)
-  c(MSE = mse, RMSE = sqrt(mse), MAE = mean(abs(y_true - y_hat)))
+model_metrics <- function(model, y_true, log_response = FALSE) {
+  y_hat <- fitted(model)
+  if (log_response) y_hat <- exp(y_hat) * mean(exp(residuals(model)))
+  error <- y_true - y_hat
+  c(RMSE = sqrt(mean(error^2)), MAE = mean(abs(error)))
 }
-
-model_metrics(m1, df$PurchaseAmount)
-model_metrics(m2, df$PurchaseAmount)
-model_metrics(m3b, log(df$PurchaseAmount))  # log scale
+print(rbind(income = model_metrics(m1, df$PurchaseAmount),
+            multiple = model_metrics(m2, df$PurchaseAmount),
+            interaction = model_metrics(m3, df$PurchaseAmount),
+            log_corrected = model_metrics(m3b, df$PurchaseAmount, TRUE)))
